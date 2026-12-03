@@ -25,40 +25,44 @@ export default class twitchBot {
         if (userName.toLowerCase() === this.BOT_USER_NAME.toLowerCase()) {
             return;
         }
-        this.busDriverQuote(message);
-
-        message = message.toLowerCase();
+        messageLowercase = message.toLowerCase();
         switch (true) {
             // STARTSWITH
-            case message.startsWith('!dnd'):
+            case messageLowercase.startsWith('!lurk'):
+                this.sendChatMessage(`@${userName} is ff een peukie roken.`);
+                break;
+            case messageLowercase.startsWith('!unlurk'):
+                this.sendChatMessage(
+                    `@${userName} heeft de peuk op. Welkom terug`,
+                );
+            case messageLowercase.startsWith('!kenikjou'):
+                this.sendChatMessage(
+                    'Ken ik jou? Rol de worst holysjeRolDeWorst holysjeRolDeWorst holysjeRolDeWorst holysjeRolDeWorst',
+                );
+                break;
+            case messageLowercase.startsWith('!dnd'):
                 this.dnd(userName);
                 break;
-            case message.startsWith('!kenikjou'):
-                this.rolDeWorst();
-                break;
-            case message.startsWith('!mop'):
+            case messageLowercase.startsWith('!mop'):
                 this.joke();
                 break;
-            case message.startsWith('!lengte'):
+            case messageLowercase.startsWith('!lengte'):
                 this.calcPSize(userName);
                 break;
-            case message.startsWith('!flirt'):
+            case messageLowercase.startsWith('!flirt'):
                 this.flirt(userName);
                 break;
-            case message.startsWith('!lurk'):
-                this.lurk(userName);
-                break;
-            case message.startsWith('!unlurk'):
-                this.unlurk(userName);
+
                 break;
             // INCLUDES
-            case message.includes('mark'):
-                this.mark();
+            case messageLowercase.includes('mark'):
+                this.sendChatMessage('EL FAMILIO!!');
                 break;
-            case message.includes('akashi'):
-                this.akashiSneeze();
+            case messageLowercase.includes('akashi'):
+                this.sendChatMessage('Gezondheid holysjeDuimpie');
                 break;
         }
+        this.busDriverQuote(message);
     }
     async sendChatMessage(chatMessage) {
         let response = await fetch(
@@ -88,12 +92,7 @@ export default class twitchBot {
     }
 
     // CHAT COMMANDS
-    lurk(userName) {
-        this.sendChatMessage(`@${userName} is ff een peukie roken.`);
-    }
-    unlurk(userName) {
-        this.sendChatMessage(`@${userName} heeft de peuk op. Welkom terug`);
-    }
+
     dnd(userName) {
         let randomNum = Math.floor(Math.random() * 21) + 1;
         let sentence = `@${userName} rolde een ${randomNum}.`;
@@ -117,16 +116,6 @@ export default class twitchBot {
         }
     }
 
-    rolDeWorst() {
-        this.sendChatMessage(
-            'Ken ik jou? Rol de worst holysjeRolDeWorst holysjeRolDeWorst holysjeRolDeWorst holysjeRolDeWorst',
-        );
-    }
-
-    mark() {
-        this.sendChatMessage('EL FAMILIO!!');
-    }
-
     joke() {
         const jokes = [
             'Wat is het verschil tussen een appel en een peer?',
@@ -135,9 +124,7 @@ export default class twitchBot {
         ];
         this.sendChatMessage(jokes[Math.floor(Math.random() * jokes.length)]);
     }
-    akashiSneeze() {
-        this.sendChatMessage('Gezondheid holysjeDuimpie');
-    }
+
     busDriverQuote(message) {
         const randomNum = Math.random();
         if (randomNum < 0.01) {
