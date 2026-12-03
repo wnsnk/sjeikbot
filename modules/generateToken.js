@@ -14,13 +14,22 @@ import session from 'express-session';
  * @param {number} port - The port used for authentication. Default: 3000
  */
 export default class tokenGenerator {
-    constructor(clientID, clientSecret, scope, port = 3000) {
+    constructor(
+        clientID,
+        clientSecret,
+        accessToken = null,
+        refreshToken = null,
+        scope,
+        port = 3000,
+    ) {
         this.clientID = clientID;
         this.clientSecret = clientSecret;
         this.scope = scope;
+
+        this.accessToken = accessToken;
+        this.refreshToken = refreshToken;
         this.port = port;
         this.authenticated = false;
-        this.accessToken = null;
 
         this.app = express();
         this.server = this.app.listen(this.port);
@@ -64,6 +73,7 @@ export default class tokenGenerator {
                         );
                         this.authenticated = true;
                         this.accessToken = accessToken;
+                        this.refreshToken = refreshToken;
                         done(null, profile);
                         resolve(profile);
                     }.bind(this),
@@ -108,6 +118,36 @@ export default class tokenGenerator {
             open(this.authURL);
         });
     }
+
+    async authenticateWithRefreshToken(dotEnvFile) {
+        const url = 'https://id.twitch.tv/oauth2/token';
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    client_id: this.clientID,
+                    client_secret: this.clientSecret,
+                    grant_type: 'refresh_token',
+                    refresh_token: encodeURI(this.refreshToken),
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Response status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log(result);
+            this.accessToken = result.access_token;
+            this.refreshToken = result.refresh_token;
+            writeDotEnvFile(dotEnvFile, this.accessToken, this.refreshToken);
+        } catch (error) {
+            console.error(error.message);
+            // console.log(response.json());
+        }
+    }
+
     /**
      * Closes the server started by the authentication process.
      */
