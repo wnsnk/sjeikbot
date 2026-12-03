@@ -7,6 +7,8 @@
                     user_id: BOT_USER_ID,
                 }
 * @param websocketSessionID The websocketSessionID created.
+* @param {string} OAUTH_TOKEN  the user access token.
+* @param {string} CLIENT_ID the client id of the bot.
  */
 export default async function registerEventSub(
     eventsubName,

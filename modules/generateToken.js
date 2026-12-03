@@ -118,8 +118,12 @@ export default class tokenGenerator {
             open(this.authURL);
         });
     }
-
-    async authenticateWithRefreshToken(dotEnvFile) {
+    /**
+     * Tries authentication via refresh token.
+     * @param {string} dotEnvFile - location of .env
+     * @returns true/false depending if authentication is successfull
+     */
+    async authenticateWithRefreshToken(dotEnvFile = '.env') {
         console.log('Trying to authenticate with refresh token...');
         const url = 'https://id.twitch.tv/oauth2/token';
         try {
@@ -150,12 +154,15 @@ export default class tokenGenerator {
             return true;
         } catch (error) {
             console.log(error.message);
-            // const errorObj = JSON.parse(error.message);
             return false;
         }
     }
 
-    async tryAuthentication(dotEnvFile) {
+    /**
+     * Tries authentication with refresh token first. if that fails it starts the manual authentication process
+     * @param {string} dotEnvFile - location of .env
+     */
+    async tryAuthentication(dotEnvFile = '.env') {
         const authenticationSuccesful =
             await this.authenticateWithRefreshToken(dotEnvFile);
         if (!authenticationSuccesful) {
