@@ -1,8 +1,3 @@
-import 'dotenv/config';
-
-const OAUTH_TOKEN = process.env.USER_ACCESS_TOKEN; // Needs scopes user:bot, user:read:chat, user:write:chat
-const CLIENT_ID = process.env.CLIENT_ID;
-
 /**
  * Please check the twitch docs: https://dev.twitch.tv/docs/eventsub/eventsub-subscription-types/
  * @param {string}  eventSubName  For example channel.chat.message.
@@ -18,6 +13,8 @@ export default async function registerEventSub(
     version,
     condition,
     websocketSessionID,
+    OAUTH_TOKEN,
+    CLIENT_ID,
 ) {
     let response = await fetch(
         'https://api.twitch.tv/helix/eventsub/subscriptions',
