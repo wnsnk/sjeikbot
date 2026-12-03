@@ -13,7 +13,6 @@ export default class twitchBot {
         this.BROADCASTER_USER_ID = BROADCASTER_USER_ID;
         ((this.BOT_USER_NAME = BOT_USER_NAME),
             (this.BOT_USER_ID = BOT_USER_ID));
-        // TEST IF THIS WORKS this.viewerscache and this.startRemindFollowInterval
         this.viewersCache = {};
         this.startRemindFollowInterval();
     }
