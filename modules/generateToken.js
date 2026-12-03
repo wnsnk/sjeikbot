@@ -2,7 +2,7 @@
 import passport from 'passport';
 import { Strategy } from 'passport-twitch-strategy';
 import 'dotenv/config';
-import express from 'express';
+import express, { response } from 'express';
 import open from 'open';
 import writeDotEnvFile from './editDotEnv.js';
 import session from 'express-session';
@@ -29,10 +29,7 @@ export default class tokenGenerator {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
         this.port = port;
-        this.authenticated = false;
 
-        this.app = express();
-        this.server = this.app.listen(this.port);
         this.authURL = 'https://id.twitch.tv/oauth2/authorize?';
         this.authURL += new URLSearchParams({
             client_id: this.clientID,
@@ -47,6 +44,9 @@ export default class tokenGenerator {
      * @param {string} dotEnvFile - The location of the .env file
      */
     async authenticateManually(dotEnvFile) {
+        this.app = express();
+        this.server = this.app.listen(this.port);
+        console.log('Starting manual authentication...');
         return new Promise((resolve, reject) => {
             this.app.use(
                 session({
@@ -75,6 +75,7 @@ export default class tokenGenerator {
                         this.accessToken = accessToken;
                         this.refreshToken = refreshToken;
                         done(null, profile);
+                        this.server.close();
                         resolve(profile);
                     }.bind(this),
                 ),
@@ -105,7 +106,6 @@ export default class tokenGenerator {
                 '/auth/twitch/callback',
                 passport.authenticate('twitch', { failureRedirect: '/' }),
                 function (req, res) {
-                    console.log('callback');
                     // Successful authentication, redirect home.
                     res.redirect('/');
                 },
@@ -120,6 +120,7 @@ export default class tokenGenerator {
     }
 
     async authenticateWithRefreshToken(dotEnvFile) {
+        console.log('Trying to authenticate with refresh token...');
         const url = 'https://id.twitch.tv/oauth2/token';
         try {
             const response = await fetch(url, {
@@ -132,22 +133,35 @@ export default class tokenGenerator {
                     refresh_token: encodeURI(this.refreshToken),
                 }),
             });
-
+            const result = await response.json();
+            console.log(result.message);
             if (!response.ok) {
-                throw new Error(`Response status: ${response.status}`);
+                throw new Error(
+                    JSON.stringify({
+                        responseStatus: response.status,
+                        msg: result.message,
+                    }),
+                );
             }
 
-            const result = await response.json();
-            console.log(result);
             this.accessToken = result.access_token;
             this.refreshToken = result.refresh_token;
             writeDotEnvFile(dotEnvFile, this.accessToken, this.refreshToken);
+            return true;
         } catch (error) {
-            console.error(error.message);
-            // console.log(response.json());
+            console.log(error.message);
+            // const errorObj = JSON.parse(error.message);
+            return false;
         }
     }
 
+    async tryAuthentication(dotEnvFile) {
+        const authenticationSuccesful =
+            await this.authenticateWithRefreshToken(dotEnvFile);
+        if (!authenticationSuccesful) {
+            await this.authenticateManually(dotEnvFile);
+        }
+    }
     /**
      * Closes the server started by the authentication process.
      */
