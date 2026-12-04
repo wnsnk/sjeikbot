@@ -29,36 +29,21 @@ let websocketSessionID;
 function main() {}
 (async () => {
     await getAuth();
+    const intervalID = setInterval(getAuth, 2700000);
     const websocketClient = startWebSocketClient();
 })();
 
 async function getAuth() {
-    let response = await fetch('https://id.twitch.tv/oauth2/validate', {
-        method: 'GET',
-        headers: {
-            Authorization: 'OAuth ' + OAUTH_TOKEN,
-        },
-    });
-
-    if (response.status != 200) {
-        let data = await response.json();
-        console.error(
-            'Token is not valid. /oauth2/validate returned status code ' +
-                response.status,
-        );
-        console.error(data);
-        await generateToken.tryAuthentication('.env');
-        OAUTH_TOKEN = generateToken.accessToken;
-        REFRESH_TOKEN = generateToken.refreshToken;
-        bot = new twitchBot(
-            OAUTH_TOKEN,
-            CLIENT_ID,
-            BROADCASTER_USER_ID,
-            BOT_USER_NAME,
-            BOT_USER_ID,
-        );
-    }
-    console.log('Validated token.');
+    await generateToken.tryAuthentication();
+    OAUTH_TOKEN = generateToken.accessToken;
+    REFRESH_TOKEN = generateToken.refreshToken;
+    bot = new twitchBot(
+        OAUTH_TOKEN,
+        CLIENT_ID,
+        BROADCASTER_USER_ID,
+        BOT_USER_NAME,
+        BOT_USER_ID,
+    );
 }
 
 function startWebSocketClient() {
