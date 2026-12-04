@@ -25,7 +25,7 @@ export default class twitchBot {
         if (userName.toLowerCase() === this.BOT_USER_NAME.toLowerCase()) {
             return;
         }
-        messageLowercase = message.toLowerCase();
+        const messageLowercase = message.toLowerCase();
         switch (true) {
             // STARTSWITH
             case messageLowercase.startsWith('!lurk'):
