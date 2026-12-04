@@ -20,6 +20,7 @@ const generateToken = new TokenGenerator(
     OAUTH_TOKEN,
     REFRESH_TOKEN,
     SCOPE,
+    '.env',
     3000,
 );
 let websocketSessionID;
