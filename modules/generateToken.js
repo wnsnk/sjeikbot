@@ -60,18 +60,23 @@ export default class tokenGenerator {
      */
     async validateToken() {
         console.log('VALIDATING TOKEN...');
+
         try {
-            const response = await fetch(url, {
-                headers: {
-                    'https://id.twitch.tv/oauth2/validate': `OAuth ${this.accessToken}`,
+            const response = await fetch(
+                'https://id.twitch.tv/oauth2/validate',
+                {
+                    headers: {
+                        Authorization: `OAuth ${this.accessToken}`,
+                    },
                 },
-            });
+            );
+            const result = await response.json();
+            console.log(result);
+
             if (!response.ok) {
                 throw new Error(`Response status: ${response.status}`);
             }
 
-            const result = await response.json();
-            console.log(result);
             result.tokenExpiresIn = new Date(result.expires_in * 1000);
 
             if (result.expires_in < 600) {
@@ -80,10 +85,7 @@ export default class tokenGenerator {
                 console.log('Validated token!');
             }
         } catch (error) {
-            console.error(
-                'Token is not valid. /oauth2/validate returned status code ' +
-                    response.status,
-            );
+            console.log(error);
             await this.tryAuthentication();
         }
     }
@@ -107,7 +109,6 @@ export default class tokenGenerator {
                 }),
             });
             const result = await response.json();
-            console.log(result.message);
             if (!response.ok) {
                 throw new Error(
                     JSON.stringify({
