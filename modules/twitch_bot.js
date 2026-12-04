@@ -53,7 +53,6 @@ export default class twitchBot {
                 this.flirt(userName);
                 break;
 
-                break;
             // INCLUDES
             case messageLowercase.includes('mark'):
                 this.sendChatMessage('EL FAMILIO!!');
