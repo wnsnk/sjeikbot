@@ -4,7 +4,7 @@ import WebSocket from 'ws';
 import 'dotenv/config';
 import TokenGenerator from './modules/generateToken.js';
 
-let OAUTH_TOKEN = process.env.USER_ACCESS_TOKEN; // Needs scopes user:bot, user:read:chat, user:write:chat
+let OAUTH_TOKEN = process.env.USER_ACCESS_TOKEN;
 let REFRESH_TOKEN = process.env.REFRESH_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.CLIENT_SECRET;
@@ -34,7 +34,7 @@ function main() {}
 })();
 
 async function getAuth() {
-    await generateToken.tryAuthentication();
+    await generateToken.validateToken();
     OAUTH_TOKEN = generateToken.accessToken;
     REFRESH_TOKEN = generateToken.refreshToken;
     bot = new twitchBot(
