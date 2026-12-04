@@ -26,12 +26,13 @@ export default class tokenGenerator {
         this.clientID = clientID;
         this.clientSecret = clientSecret;
         this.scope = scope;
-
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
-
         this.dotEnvFile = dotEnvFile;
         this.port = port;
+
+        this.tokenExpiresIn = null;
+        this.validateTokenTries = 0;
 
         this.authURL = 'https://id.twitch.tv/oauth2/authorize?';
         this.authURL += new URLSearchParams({
@@ -51,6 +52,39 @@ export default class tokenGenerator {
             await this.authenticateWithRefreshToken();
         if (!authenticationSuccesful) {
             await this.authenticateManually();
+        }
+    }
+
+    /**
+     * Checks if User Access token is (still) valid.
+     */
+    async validateToken() {
+        console.log('VALIDATING TOKEN...');
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'https://id.twitch.tv/oauth2/validate': `OAuth ${this.accessToken}`,
+                },
+            });
+            if (!response.ok) {
+                throw new Error(`Response status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log(result);
+            result.tokenExpiresIn = new Date(result.expires_in * 1000);
+
+            if (result.expires_in < 600) {
+                await this.tryAuthentication();
+            } else {
+                console.log('Validated token!');
+            }
+        } catch (error) {
+            console.error(
+                'Token is not valid. /oauth2/validate returned status code ' +
+                    response.status,
+            );
+            await this.tryAuthentication();
         }
     }
 
@@ -180,9 +214,9 @@ export default class tokenGenerator {
         });
     }
 
-    async checkIfBotNeedsAuthentication(responseStatus) {
-        if (responseStatus === 401) {
-            await this.tryAuthentication();
-        }
-    }
+    // async checkIfBotNeedsAuthentication(responseStatus) {
+    //     if (responseStatus === 401) {
+    //         await this.tryAuthentication();
+    //     }
+    // }
 }
