@@ -7,12 +7,14 @@ export default class twitchBot {
         BROADCASTER_USER_ID,
         BOT_USER_NAME,
         BOT_USER_ID,
+        TokenGenerator,
     ) {
         this.OAUTH_TOKEN = OAUTH_TOKEN;
         this.CLIENT_ID = CLIENT_ID;
         this.BROADCASTER_USER_ID = BROADCASTER_USER_ID;
-        ((this.BOT_USER_NAME = BOT_USER_NAME),
-            (this.BOT_USER_ID = BOT_USER_ID));
+        this.BOT_USER_NAME = BOT_USER_NAME;
+        this.BOT_USER_ID = BOT_USER_ID;
+        this.tokenGenerator = TokenGenerator;
         this.viewersCache = {};
         this.startRemindFollowInterval();
     }
@@ -85,6 +87,11 @@ export default class twitchBot {
             let data = await response.json();
             console.error('Failed to send chat message');
             console.error(data);
+            // TODO FIND OUT IF THIS ACTUALLY WORKS
+            console.log(
+                'TRYING TO AUTHENTICATE IN "twitch_bot.js" I HOPE THIS WORKS',
+            );
+            this.tokenGenerator.tryAuthentication();
         } else {
             console.log('Sent chat message: ' + chatMessage);
         }

@@ -43,6 +43,7 @@ async function getAuth() {
         BROADCASTER_USER_ID,
         BOT_USER_NAME,
         BOT_USER_ID,
+        generateToken,
     );
 }
 
