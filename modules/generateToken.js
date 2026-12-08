@@ -5,6 +5,8 @@ import express, { response } from 'express';
 import open from 'open';
 import writeDotEnvFile from './editDotEnv.js';
 import session from 'express-session';
+import logColor from './logColor.js';
+
 /**
  * Handles authorization for user access tokens.
  * @param {string} clientID - Twitch Client ID.
@@ -82,10 +84,11 @@ export default class tokenGenerator {
             if (result.expires_in < 600) {
                 await this.tryAuthentication();
             } else {
-                console.log('Validated token!');
+                logColor('Validated token!', 'green');
             }
         } catch (error) {
             console.log(error);
+            logColor('Validation failed', 'yellow');
             await this.tryAuthentication();
         }
     }
@@ -125,9 +128,11 @@ export default class tokenGenerator {
                 this.accessToken,
                 this.refreshToken,
             );
+            logColor('AUTHENTICATION WITH REFRESH TOKEN: SUCCES', 'green');
             return true;
         } catch (error) {
             console.log(error.message);
+            logColor('AUTHENTICATION WITH REFRESH TOKEN: FAILED', 'red');
             return false;
         }
     }
@@ -164,8 +169,9 @@ export default class tokenGenerator {
                             accessToken,
                             refreshToken,
                         );
-                        console.log(
+                        logColor(
                             `Succes! Bot authenticated by: ${profile.login}`,
+                            'green',
                         );
                         this.authenticated = true;
                         this.accessToken = accessToken;
@@ -214,10 +220,4 @@ export default class tokenGenerator {
             open(this.authURL);
         });
     }
-
-    // async checkIfBotNeedsAuthentication(responseStatus) {
-    //     if (responseStatus === 401) {
-    //         await this.tryAuthentication();
-    //     }
-    // }
 }
