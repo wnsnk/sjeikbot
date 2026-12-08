@@ -38,9 +38,8 @@ export default async function registerEventSub(
             }),
         },
     );
-
+    const data = await response.json();
     if (response.status != 202) {
-        let data = await response.json();
         console.error(
             `Failed to subscribe to ${eventsubName} API call returned status code ` +
                 response.status,
@@ -48,7 +47,6 @@ export default async function registerEventSub(
         console.error(data);
         process.exit(1);
     } else {
-        const data = await response.json();
         console.log(`Subscribed to ${eventsubName} [${data.data[0].id}]`);
     }
 }

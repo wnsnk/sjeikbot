@@ -1,7 +1,6 @@
 'use strict';
 import passport from 'passport';
 import { Strategy } from 'passport-twitch-strategy';
-import 'dotenv/config';
 import express, { response } from 'express';
 import open from 'open';
 import writeDotEnvFile from './editDotEnv.js';
@@ -11,6 +10,7 @@ import session from 'express-session';
  * @param {string} clientID - Twitch Client ID.
  * @param {string} clientSecret - Twitch Client SECRET.
  * @param {string} scope - The scope of the bot EXAMPLE: 'user:bot user:read:chat user:write:chat'
+ * @param {string} dotEnvFile - The location of your .env file. Default: '.env'
  * @param {number} port - The port used for authentication. Default: 3000
  */
 export default class tokenGenerator {
@@ -20,15 +20,19 @@ export default class tokenGenerator {
         accessToken = null,
         refreshToken = null,
         scope,
+        dotEnvFile = '.env',
         port = 3000,
     ) {
         this.clientID = clientID;
         this.clientSecret = clientSecret;
         this.scope = scope;
-
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
+        this.dotEnvFile = dotEnvFile;
         this.port = port;
+
+        this.tokenExpiresIn = null;
+        this.validateTokenTries = 0;
 
         this.authURL = 'https://id.twitch.tv/oauth2/authorize?';
         this.authURL += new URLSearchParams({
@@ -42,22 +46,55 @@ export default class tokenGenerator {
 
     /**
      * Tries authentication with refresh token first. if that fails it starts the manual authentication process
-     * @param {string} dotEnvFile - location of .env
      */
-    async tryAuthentication(dotEnvFile = '.env') {
+    async tryAuthentication() {
         const authenticationSuccesful =
-            await this.authenticateWithRefreshToken(dotEnvFile);
+            await this.authenticateWithRefreshToken();
         if (!authenticationSuccesful) {
-            await this.authenticateManually(dotEnvFile);
+            await this.authenticateManually();
+        }
+    }
+
+    /**
+     * Checks if User Access token is (still) valid.
+     */
+    async validateToken() {
+        console.log('VALIDATING TOKEN...');
+
+        try {
+            const response = await fetch(
+                'https://id.twitch.tv/oauth2/validate',
+                {
+                    headers: {
+                        Authorization: `OAuth ${this.accessToken}`,
+                    },
+                },
+            );
+            const result = await response.json();
+            console.log(result);
+
+            if (!response.ok) {
+                throw new Error(`Response status: ${response.status}`);
+            }
+
+            result.tokenExpiresIn = new Date(result.expires_in * 1000);
+
+            if (result.expires_in < 600) {
+                await this.tryAuthentication();
+            } else {
+                console.log('Validated token!');
+            }
+        } catch (error) {
+            console.log(error);
+            await this.tryAuthentication();
         }
     }
 
     /**
      * Tries authentication via refresh token.
-     * @param {string} dotEnvFile - location of .env
      * @returns true/false depending if authentication is successfull
      */
-    async authenticateWithRefreshToken(dotEnvFile = '.env') {
+    async authenticateWithRefreshToken() {
         console.log('Trying to authenticate with refresh token...');
         const url = 'https://id.twitch.tv/oauth2/token';
         try {
@@ -72,7 +109,6 @@ export default class tokenGenerator {
                 }),
             });
             const result = await response.json();
-            console.log(result.message);
             if (!response.ok) {
                 throw new Error(
                     JSON.stringify({
@@ -84,7 +120,11 @@ export default class tokenGenerator {
 
             this.accessToken = result.access_token;
             this.refreshToken = result.refresh_token;
-            writeDotEnvFile(dotEnvFile, this.accessToken, this.refreshToken);
+            writeDotEnvFile(
+                this.dotEnvFile,
+                this.accessToken,
+                this.refreshToken,
+            );
             return true;
         } catch (error) {
             console.log(error.message);
@@ -94,9 +134,8 @@ export default class tokenGenerator {
 
     /**
      * Opens browser and asks user to authorize. If succesfull it updates the .env file with a new access token.
-     * @param {string} dotEnvFile - The location of the .env file
      */
-    async authenticateManually(dotEnvFile) {
+    async authenticateManually() {
         this.app = express();
         this.server = this.app.listen(this.port);
         console.log('Starting manual authentication...');
@@ -120,7 +159,11 @@ export default class tokenGenerator {
                         scope: this.scope,
                     },
                     function (accessToken, refreshToken, profile, done) {
-                        writeDotEnvFile(dotEnvFile, accessToken, refreshToken);
+                        writeDotEnvFile(
+                            this.dotEnvFile,
+                            accessToken,
+                            refreshToken,
+                        );
                         console.log(
                             `Succes! Bot authenticated by: ${profile.login}`,
                         );
@@ -171,4 +214,10 @@ export default class tokenGenerator {
             open(this.authURL);
         });
     }
+
+    // async checkIfBotNeedsAuthentication(responseStatus) {
+    //     if (responseStatus === 401) {
+    //         await this.tryAuthentication();
+    //     }
+    // }
 }

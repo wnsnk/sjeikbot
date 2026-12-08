@@ -4,7 +4,7 @@ import WebSocket from 'ws';
 import 'dotenv/config';
 import TokenGenerator from './modules/generateToken.js';
 
-let OAUTH_TOKEN = process.env.USER_ACCESS_TOKEN; // Needs scopes user:bot, user:read:chat, user:write:chat
+let OAUTH_TOKEN = process.env.USER_ACCESS_TOKEN;
 let REFRESH_TOKEN = process.env.REFRESH_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.CLIENT_SECRET;
@@ -20,6 +20,7 @@ const generateToken = new TokenGenerator(
     OAUTH_TOKEN,
     REFRESH_TOKEN,
     SCOPE,
+    '.env',
     3000,
 );
 let websocketSessionID;
@@ -28,36 +29,22 @@ let websocketSessionID;
 function main() {}
 (async () => {
     await getAuth();
+    const intervalID = setInterval(getAuth, 2700000);
     const websocketClient = startWebSocketClient();
 })();
 
 async function getAuth() {
-    let response = await fetch('https://id.twitch.tv/oauth2/validate', {
-        method: 'GET',
-        headers: {
-            Authorization: 'OAuth ' + OAUTH_TOKEN,
-        },
-    });
-
-    if (response.status != 200) {
-        let data = await response.json();
-        console.error(
-            'Token is not valid. /oauth2/validate returned status code ' +
-                response.status,
-        );
-        console.error(data);
-        await generateToken.tryAuthentication('.env');
-        OAUTH_TOKEN = generateToken.accessToken;
-        REFRESH_TOKEN = generateToken.refreshToken;
-        bot = new twitchBot(
-            OAUTH_TOKEN,
-            CLIENT_ID,
-            BROADCASTER_USER_ID,
-            BOT_USER_NAME,
-            BOT_USER_ID,
-        );
-    }
-    console.log('Validated token.');
+    await generateToken.validateToken();
+    OAUTH_TOKEN = generateToken.accessToken;
+    REFRESH_TOKEN = generateToken.refreshToken;
+    bot = new twitchBot(
+        OAUTH_TOKEN,
+        CLIENT_ID,
+        BROADCASTER_USER_ID,
+        BOT_USER_NAME,
+        BOT_USER_ID,
+        generateToken,
+    );
 }
 
 function startWebSocketClient() {
