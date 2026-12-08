@@ -1,5 +1,7 @@
 # sjeikbot
 
+A small Twitch chat bot i created for a friend.
+
 ## Installation
 - Install Node, npm and git.
 - clone the repository and install dependencies
